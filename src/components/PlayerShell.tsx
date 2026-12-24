@@ -143,9 +143,10 @@ export function PlayerShell({
     return () => window.removeEventListener('keydown', onKey);
   }, [maxStep, isCapture]);
 
-  const currentFrame = preset.steps[step] ?? preset.steps[0];
+  const safeStep = Math.max(0, Math.min(step, maxStep));
+  const currentFrame = preset.steps[safeStep] ?? preset.steps[0];
   const toneClass = `tone-${currentFrame.badgeTone ?? 'cyan'}`;
-  const progressPct = ((step + 1) / preset.steps.length) * 100;
+  const progressPct = ((safeStep + 1) / preset.steps.length) * 100;
 
   const copyShareUrl = () => {
     const url = `${window.location.origin}${window.location.pathname}#/${module.id}?preset=${preset.id}`;
@@ -215,7 +216,7 @@ export function PlayerShell({
             <div className="stage-header">
               <div className="stage-step-title">
                 <span className="step-counter">
-                  Step {step + 1}/{preset.steps.length}
+                  Step {safeStep + 1}/{preset.steps.length}
                 </span>
                 <span className="stage-step-heading" title={currentFrame.title}>
                   {currentFrame.title}
@@ -243,7 +244,7 @@ export function PlayerShell({
                 else setStep((s) => Math.max(0, s - 1));
               }}
             >
-              {preset.renderStage(step)}
+              {preset.renderStage(safeStep)}
             </div>
 
             <div className="narration-box">

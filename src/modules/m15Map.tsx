@@ -37,7 +37,7 @@ function SwissTableSandbox() {
   const h2 = quickH2(keyInput.trim() || 'k');
   const h2Hex = `0x${h2.toString(16).toUpperCase().padStart(2, '0')}`;
   const emptyCount = slots.filter((s) => s.ctrl === 0x80).length;
-  const growthLeft = Math.max(0, emptyCount - 1); // reserve at least 1/8 ctrlEmpty sentinel
+  const tombCount = slots.filter((s) => s.ctrl === 0xfe).length;
 
   const doPut = () => {
     const k = keyInput.trim();
@@ -48,16 +48,22 @@ function SwissTableSandbox() {
       setLog(`Put("${k}")：H2=${h2Hex} 命中槽 [${existIdx}]，原地覆盖更新`);
       return;
     }
-    const targetIdx = slots.findIndex((s) => s.ctrl === 0x80 || s.ctrl === 0xfe);
-    if (targetIdx < 0 || (slots[targetIdx].ctrl === 0x80 && growthLeft === 0)) {
+    // Prefer reusing tombstone (0xFE) or empty (0x80)
+    const targetIdx = slots.findIndex((s) => s.ctrl === 0xfe || s.ctrl === 0x80);
+    if (targetIdx < 0) {
       setMatchedIdxs([]);
-      setLog(`growthLeft == 0（须留 ≥1 个 0x80 空哨兵）→ 触发原地清扫墓碑或局部表分裂!`);
+      setLog('当前 Group 8/8 已满！按三角探测跳转下一 Group，或 Delete 体验 0xFE 墓碑！');
       return;
     }
+    const reusedTomb = slots[targetIdx].ctrl === 0xfe;
     const next = slots.map((s, i) => (i === targetIdx ? { ctrl: h2, key: k } : s));
     setSlots(next);
     setMatchedIdxs([targetIdx]);
-    setLog(`Put("${k}")：写入槽 [${targetIdx}]，ctrl[${targetIdx}] = ${h2Hex}`);
+    setLog(
+      reusedTomb
+        ? `Put("${k}")：复用墓碑槽 [${targetIdx}] (0xFE → ${h2Hex})，不消耗新的空槽预算`
+        : `Put("${k}")：写入空槽 [${targetIdx}]，ctrl[${targetIdx}] = ${h2Hex}${emptyCount === 1 ? '（组已满 8/8，此时 Delete 将产生 0xFE 墓碑！）' : ''}`
+    );
   };
 
   const doGet = () => {
@@ -138,7 +144,9 @@ function SwissTableSandbox() {
             重置
           </button>
         </div>
-        <span className="sandbox-pill">growthLeft = {growthLeft}</span>
+        <span className="sandbox-pill">
+          空槽(0x80)={emptyCount} · 墓碑(0xFE)={tombCount}
+        </span>
       </div>
       <div className="swiss-slot-strip">
         {slots.map((s, i) => {

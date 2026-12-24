@@ -69,7 +69,9 @@ function GogcMemlimitSandbox() {
           </span>
           <span>|</span>
           <span style={{ color: '#059669', fontWeight: 700 }}>
-            实际下轮触发 ≈ {finalGoal}MB
+            {liveMb >= softLimit
+              ? `已超堆软上限(${softLimit}MB，扣10%非堆开销)`
+              : `实际下轮触发 ≈ ${finalGoal}MB`}
           </span>
           <span style={{ color: ratio > 0.8 ? '#E11D48' : '#64748B', fontWeight: 600 }}>
             ({risk})

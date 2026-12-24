@@ -11,7 +11,7 @@ function ChannelLiveSandbox() {
   const [qcount, setQcount] = useState(2);
   const [closed, setClosed] = useState(false);
   const [sendq, setSendq] = useState<string[]>([]);
-  const [seq, setSeq] = useState(3);
+  const [seq, setSeq] = useState(2);
   const [log, setLog] = useState('点击 Send / Recv / Close，实时操作 make(chan string, 4) 的环形队列与 sendq');
 
   const nextChar = () => String.fromCharCode(65 + (seq % 26));
@@ -85,7 +85,7 @@ function ChannelLiveSandbox() {
     setQcount(2);
     setClosed(false);
     setSendq([]);
-    setSeq(3);
+    setSeq(2);
     setLog('已重置为 make(chan string, 4) 初始态（含 A, B）');
   };
 

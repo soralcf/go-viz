@@ -54,7 +54,7 @@ function SliceGrowSimulator() {
       </div>
       <div className="sandbox-row">
         <label className="sandbox-input-group">
-          <span>oldCap =</span>
+          <span>oldLen=oldCap =</span>
           <input
             type="number"
             min={0}

@@ -33,8 +33,8 @@ function SynctestMockStage({ step }: { step: number }) {
       <text x="304" y="123" fontFamily={SANS} fontSize="11.2" fill="#0F172A">
         ② 当气泡内全部 Goroutine 均处于 durably blocked 时，虚拟时钟瞬间跳进 5s！
       </text>
-      <text x="304" y="144" fontFamily={SANS} fontSize="11.2" fontWeight="700" fill="#059669">
-        ③ 5 秒超时逻辑在 0.1ms 内 100% 确定性跑完；Go 1.27 连 httptest.NewTestServer 也已原生适配！
+      <text x="304" y="144" fontFamily={SANS} fontSize="10.8" fontWeight="700" fill="#059669">
+        ③ 5 秒超时在 0.1ms 内确定性跑完（Go 1.27 适配 httptest）!
       </text>
       <text x="304" y="164" fontFamily={MONO} fontSize="10.2" fill="#4338CA">
         synctest.Wait() 精准等待所有子协程进入阻塞态后再断言
