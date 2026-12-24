@@ -400,11 +400,12 @@ function ValuePassingStage({ step }: { step: number }) {
               <line
                 x1="496"
                 y1={y + 36}
-                x2="528"
+                x2="526"
                 y2={y + 36}
                 stroke={r.shared ? r.color : '#94A3B8'}
                 strokeWidth="1.6"
                 strokeDasharray={r.shared ? undefined : '4 3'}
+                markerEnd="url(#m11-vp-arrow-slate)"
               />
               <rect
                 x="532"
@@ -414,6 +415,7 @@ function ValuePassingStage({ step }: { step: number }) {
                 rx="8"
                 fill={mutated ? '#FFFFFF' : '#F1F5F9'}
                 stroke={mutated ? r.color : '#CBD5E1'}
+                strokeWidth={mutated ? 1.6 : 1.2}
               />
               <text x="544" y={y + 40} fontFamily={SANS} fontSize="11.5" fontWeight="600" fill="#1E293B">
                 {r.impact}

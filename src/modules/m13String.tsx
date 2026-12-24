@@ -124,14 +124,14 @@ function Utf8LayoutStage({ step }: { step: number }) {
             for i, r := range s 自动按 UTF-8 解码为 rune (int32)，下标按字节起始位跳跃：
           </text>
           {[
-            { x: 42, txt: "i=0, r='G' (1B)", col: '#00ADD8' },
-            { x: 196, txt: "i=1, r='o' (1B)", col: '#0284C7' },
-            { x: 350, txt: "i=2, r='语' (3B)", col: '#4F46E5' },
-            { x: 540, txt: "i=5, r='言' (3B)", col: '#059669' },
+            { x: 40, txt: "i=0, r='G' (1B)", col: '#00ADD8' },
+            { x: 218, txt: "i=1, r='o' (1B)", col: '#0284C7' },
+            { x: 396, txt: "i=2, r='语' (3B)", col: '#4F46E5' },
+            { x: 574, txt: "i=5, r='言' (3B)", col: '#059669' },
           ].map((tag) => (
             <g key={tag.txt}>
-              <rect x={tag.x} y="328" width="144" height="28" rx="6" fill="#FFFFFF" stroke={tag.col} />
-              <text x={tag.x + 72} y="346" textAnchor="middle" fontFamily={MONO} fontSize="11.5" fontWeight="700" fill={tag.col}>
+              <rect x={tag.x} y="328" width="162" height="28" rx="6" fill="#FFFFFF" stroke={tag.col} strokeWidth="1.4" />
+              <text x={tag.x + 81} y="346" textAnchor="middle" fontFamily={MONO} fontSize="11.5" fontWeight="700" fill={tag.col}>
                 {tag.txt}
               </text>
             </g>
@@ -272,8 +272,10 @@ function SubsliceCloneStage({ step }: { step: number }) {
       {/* Leaked subslice card */}
       <g opacity={leaked ? 1 : 0.25} className="viz-anim">
         <rect x="30" y="196" width="334" height="168" rx="12" fill="#FFF1F2" stroke="#FDA4AF" strokeWidth="1.8" />
-        <text x="48" y="222" fontFamily={MONO} fontSize="12.5" fontWeight="700" fill="#BE123C">
-          ❌ 直接切片：sub := big[:4]
+        <rect x="48" y="207" width="44" height="20" rx="5" fill="#E11D48" />
+        <text x="70" y="221" textAnchor="middle" fontFamily={SANS} fontSize="10.5" fontWeight="700" fill="#FFFFFF">泄漏</text>
+        <text x="100" y="221" fontFamily={MONO} fontSize="12" fontWeight="700" fill="#BE123C">
+          直接切片：sub := big[:4]
         </text>
         <rect x="48" y="236" width="298" height="52" rx="8" fill="#FFFFFF" stroke="#E11D48" />
         <text x="62" y="258" fontFamily={MONO} fontSize="11.5" fontWeight="700" fill="#0F172A">
@@ -302,8 +304,10 @@ function SubsliceCloneStage({ step }: { step: number }) {
       {/* Cloned safe card */}
       <g opacity={cloned ? 1 : 0.25} className="viz-anim">
         <rect x="404" y="196" width="346" height="168" rx="12" fill="#ECFDF5" stroke="#6EE7B7" strokeWidth="1.8" />
-        <text x="422" y="222" fontFamily={MONO} fontSize="12.5" fontWeight="700" fill="#047857">
-          ✅ Go 1.18+：safe := strings.Clone(big[:4])
+        <rect x="422" y="207" width="44" height="20" rx="5" fill="#059669" />
+        <text x="444" y="221" textAnchor="middle" fontFamily={SANS} fontSize="10.5" fontWeight="700" fill="#FFFFFF">断链</text>
+        <text x="474" y="221" fontFamily={MONO} fontSize="11.5" fontWeight="700" fill="#047857">
+          Go 1.18+: strings.Clone(big[:4])
         </text>
         <rect x="422" y="236" width="166" height="52" rx="8" fill="#FFFFFF" stroke="#059669" />
         <text x="436" y="258" fontFamily={MONO} fontSize="11.5" fontWeight="700" fill="#064E3B">

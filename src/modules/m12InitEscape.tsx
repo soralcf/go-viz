@@ -26,8 +26,8 @@ function PkgInitStage({ step }: { step: number }) {
   const timeline = [
     { label: '1. pkgC', sub: 'const→var→init', active: activeC, done: doneC },
     { label: '2. pkgA', sub: 'const→var→init', active: activeA, done: doneA },
-    { label: '3. pkgB', sub: '跳过 pkgC→init', active: activeB, done: doneB },
-    { label: '4. main', sub: '拓扑var→init→main()', active: activeMain, done: doneMain },
+    { label: '3. pkgB', sub: '跳过pkgC→init', active: activeB, done: doneB },
+    { label: '4. main', sub: 'var→init→main()', active: activeMain, done: doneMain },
   ];
 
   return (
@@ -150,23 +150,24 @@ function PkgInitStage({ step }: { step: number }) {
         runtime.main → doInit() 串行执行时间轴
       </text>
       {timeline.map((t, idx) => {
-        const x = 34 + idx * 182;
+        const x = 30 + idx * 182;
         return (
           <g key={t.label} className="viz-anim">
             <rect
               x={x}
               y="336"
-              width="166"
+              width="174"
               height="30"
               rx="7"
               fill={t.active ? '#00ADD8' : t.done ? '#D1FAE5' : '#F1F5F9'}
+              stroke={t.active ? '#007D9C' : t.done ? '#6EE7B7' : '#E2E8F0'}
             />
             <text
-              x={x + 83}
+              x={x + 87}
               y="355"
               textAnchor="middle"
               fontFamily={MONO}
-              fontSize="11"
+              fontSize="10.2"
               fontWeight="700"
               fill={t.active ? '#FFFFFF' : t.done ? '#065F46' : '#64748B'}
             >
@@ -234,6 +235,18 @@ function EscapeAnalysisStage({ step }: { step: number }) {
                 ? 'parseSmall(n) 栈帧（Go 1.25+ 变长小切片）'
                 : '子函数栈帧（SP - size）'}
       </text>
+
+      {step === 0 && (
+        <g>
+          <rect x="48" y="200" width="286" height="48" rx="6" fill="#F8FAFC" stroke="#CBD5E1" strokeDasharray="4 3" />
+          <text x="62" y="220" fontFamily={SANS} fontSize="11.5" fontWeight="700" fill="#334155">
+            编译期静态追踪数据流（EscNone vs Heap）
+          </text>
+          <text x="62" y="238" fontFamily={SANS} fontSize="11" fill="#64748B">
+            能严格证明不逸出栈帧 → 留栈；否则保守提升到堆
+          </text>
+        </g>
+      )}
 
       {step === 1 && (
         <g>
@@ -316,8 +329,8 @@ function EscapeAnalysisStage({ step }: { step: number }) {
           stroke={step === 2 ? '#E11D48' : '#F59E0B'}
           strokeWidth={step === 2 ? 2.2 : 1.5}
         />
-        <text x="448" y="102" fontFamily={MONO} fontSize="11.5" fontWeight="700" fill="#9F1239">
-          0xc000104000 · Student{`{Name: "Jim", Age: 18}`}
+        <text x="448" y="102" fontFamily={MONO} fontSize="10.8" fontWeight="700" fill="#9F1239">
+          0xc0..4000 · Student{`{Name:"Jim", Age:18}`}
         </text>
         <text x="448" y="122" fontFamily={MONO} fontSize="10.5" fill="#E11D48">
           -gcflags="-m": new(Student) escapes to heap

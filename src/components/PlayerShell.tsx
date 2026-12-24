@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -18,6 +18,66 @@ interface PlayerShellProps {
   initialStep?: number;
   autoplay?: boolean;
   isCapture?: boolean;
+}
+
+const GO_KEYWORDS = new Set([
+  'func', 'for', 'range', 'var', 'const', 'type', 'struct', 'import',
+  'return', 'if', 'else', 'map', 'chan', 'go', 'defer', 'package',
+]);
+
+const GO_BUILTINS = new Set([
+  'make', 'new', 'len', 'cap', 'append', 'copy', 'delete', 'clear',
+  'string', 'int', 'int8', 'int32', 'int64', 'uint8', 'uint64', 'byte',
+  'rune', 'any', 'nil', 'true', 'false', 'unsafe', 'strings', 'slices',
+]);
+
+function highlightGoLine(line: string): ReactNode {
+  if (!line) return ' ';
+  // Separate trailing comment first (respecting string quotes)
+  let inStr = false;
+  let commentIdx = -1;
+  for (let i = 0; i < line.length - 1; i++) {
+    const ch = line[i];
+    if (ch === '"' && line[i - 1] !== '\\') inStr = !inStr;
+    if (!inStr && ch === '/' && line[i + 1] === '/') {
+      commentIdx = i;
+      break;
+    }
+  }
+  const codePart = commentIdx >= 0 ? line.slice(0, commentIdx) : line;
+  const commentPart = commentIdx >= 0 ? line.slice(commentIdx) : '';
+
+  const tokens: ReactNode[] = [];
+  const regex = /"(?:[^"\\]|\\.)*"|\b0x[0-9a-fA-F_]+\b|\b\d+\b|\b[A-Za-z_][A-Za-z0-9_]*\b/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let k = 0;
+
+  while ((m = regex.exec(codePart)) !== null) {
+    if (m.index > last) {
+      tokens.push(codePart.slice(last, m.index));
+    }
+    const word = m[0];
+    if (word.startsWith('"')) {
+      tokens.push(<span key={k++} className="tok-str">{word}</span>);
+    } else if (/^(0x|\d)/.test(word)) {
+      tokens.push(<span key={k++} className="tok-num">{word}</span>);
+    } else if (GO_KEYWORDS.has(word)) {
+      tokens.push(<span key={k++} className="tok-kw">{word}</span>);
+    } else if (GO_BUILTINS.has(word)) {
+      tokens.push(<span key={k++} className="tok-bi">{word}</span>);
+    } else {
+      tokens.push(word);
+    }
+    last = regex.lastIndex;
+  }
+  if (last < codePart.length) {
+    tokens.push(codePart.slice(last));
+  }
+  if (commentPart) {
+    tokens.push(<span key="cmt" className="tok-cmt">{commentPart}</span>);
+  }
+  return tokens;
 }
 
 export function PlayerShell({
@@ -78,6 +138,7 @@ export function PlayerShell({
 
   const currentFrame = preset.steps[step] ?? preset.steps[0];
   const toneClass = `tone-${currentFrame.badgeTone ?? 'cyan'}`;
+  const progressPct = ((step + 1) / preset.steps.length) * 100;
 
   const copyShareUrl = () => {
     const url = `${window.location.origin}${window.location.pathname}#/${module.id}?preset=${preset.id}`;
@@ -139,7 +200,9 @@ export function PlayerShell({
                 <span className="step-counter">
                   Step {step + 1}/{preset.steps.length}
                 </span>
-                <span>{currentFrame.title}</span>
+                <span className="stage-step-heading" title={currentFrame.title}>
+                  {currentFrame.title}
+                </span>
               </div>
               {currentFrame.badge && (
                 <span className={`tone-badge ${toneClass}`}>
@@ -151,13 +214,13 @@ export function PlayerShell({
             <div className="svg-viewport">{preset.renderStage(step)}</div>
 
             <div className="narration-box">
-              <div>{currentFrame.description}</div>
-              {currentFrame.keyInsight && (
-                <div className="key-insight">
-                  <Sparkles size={13} style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>{currentFrame.keyInsight}</span>
-                </div>
-              )}
+              <div className="narration-desc">{currentFrame.description}</div>
+              <div className="key-insight">
+                <Sparkles size={13} style={{ flexShrink: 0 }} />
+                <span>
+                  {currentFrame.keyInsight || preset.subtitle}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -180,12 +243,19 @@ export function PlayerShell({
                     className={`code-line ${isActive ? 'active' : ''}`}
                   >
                     <span className="code-ln">{lineNo}</span>
-                    <span>{line || ' '}</span>
+                    <span>{highlightGoLine(line)}</span>
                   </div>
                 );
               })}
             </div>
           </div>
+        </div>
+
+        <div className="progress-track">
+          <div
+            className="progress-fill"
+            style={{ width: `${progressPct}%` }}
+          />
         </div>
 
         <div className="controls-bar">

@@ -19,11 +19,11 @@ function SwissTablesStage({ step }: { step: number }) {
         </text>
 
         {/* Directory array */}
-        <rect x="24" y="74" width="214" height="284" rx="12" fill="#F0F9FF" stroke="#00ADD8" strokeWidth="1.8" />
-        <text x="131" y="98" textAnchor="middle" fontFamily={MONO} fontSize="12" fontWeight="700" fill="#007D9C">
+        <rect x="24" y="70" width="214" height="284" rx="12" fill="#F0F9FF" stroke="#00ADD8" strokeWidth="1.8" />
+        <text x="131" y="94" textAnchor="middle" fontFamily={MONO} fontSize="12" fontWeight="700" fill="#007D9C">
           dirPtr []*table
         </text>
-        <text x="131" y="116" textAnchor="middle" fontFamily={MONO} fontSize="10.5" fill="#475569">
+        <text x="131" y="112" textAnchor="middle" fontFamily={MONO} fontSize="10.5" fill="#475569">
           globalDepth = 2 (len=4)
         </text>
 
@@ -33,7 +33,7 @@ function SwissTablesStage({ step }: { step: number }) {
           { idx: '10', lbl: 'dir[2] (10...)', tone: '#D1FAE5', target: 'Table B0 (新裂变!)' },
           { idx: '11', lbl: 'dir[3] (11...)', tone: '#EEF2FF', target: 'Table B1 (新裂变!)' },
         ].map((d, i) => {
-          const y = 132 + i * 54;
+          const y = 128 + i * 54;
           return (
             <g key={d.idx}>
               <rect
@@ -57,59 +57,59 @@ function SwissTablesStage({ step }: { step: number }) {
         })}
 
         {/* Table A (untouched!) */}
-        <rect x="306" y="84" width="446" height="84" rx="11" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.5" />
-        <text x="324" y="110" fontFamily={MONO} fontSize="12.5" fontWeight="700" fill="#475569">
+        <rect x="306" y="72" width="446" height="84" rx="11" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.5" />
+        <text x="324" y="98" fontFamily={MONO} fontSize="12.5" fontWeight="700" fill="#475569">
           Table A · localDepth = 1 · 保持不动（0 拷贝！）
         </text>
-        <text x="324" y="134" fontFamily={SANS} fontSize="11.5" fill="#64748B">
+        <text x="324" y="122" fontFamily={SANS} fontSize="11.5" fill="#64748B">
           管理所有哈希前缀为 0* 的 Key，dir[0] 与 dir[1] 共同指向它
         </text>
-        <text x="324" y="154" fontFamily={MONO} fontSize="11" fill="#64748B">
+        <text x="324" y="142" fontFamily={MONO} fontSize="11" fill="#64748B">
           cap = 512 slots · 无需参与本次扩容
         </text>
 
-        {/* Split result: Table B0 & B1 */}
-        <rect x="306" y="186" width="214" height="172" rx="11" fill="#ECFDF5" stroke="#059669" strokeWidth="2" />
-        <text x="322" y="212" fontFamily={MONO} fontSize="12.5" fontWeight="700" fill="#047857">
+        {/* Split result: Table B0 & B1 — lifted slightly so bottom channel is clear for dir[3] arrow */}
+        <rect x="306" y="172" width="214" height="164" rx="11" fill="#ECFDF5" stroke="#059669" strokeWidth="2" />
+        <text x="322" y="198" fontFamily={MONO} fontSize="12.5" fontWeight="700" fill="#047857">
           Table B0 (前缀 10*)
         </text>
-        <text x="322" y="234" fontFamily={MONO} fontSize="11" fill="#065F46">
+        <text x="322" y="218" fontFamily={MONO} fontSize="11" fill="#065F46">
           localDepth: 1 → 2
         </text>
-        <text x="322" y="258" fontFamily={SANS} fontSize="11.5" fill="#334155">
+        <text x="322" y="242" fontFamily={SANS} fontSize="11.5" fill="#334155">
           接收原满表 B 中
         </text>
-        <text x="322" y="278" fontFamily={SANS} fontSize="11.5" fill="#334155">
+        <text x="322" y="261" fontFamily={SANS} fontSize="11.5" fill="#334155">
           次高位为 0 的 ~512 项
         </text>
-        <rect x="322" y="300" width="182" height="42" rx="7" fill="#FFFFFF" stroke="#6EE7B7" />
-        <text x="413" y="325" textAnchor="middle" fontFamily={MONO} fontSize="11" fontWeight="700" fill="#059669">
+        <rect x="322" y="282" width="182" height="38" rx="7" fill="#FFFFFF" stroke="#6EE7B7" />
+        <text x="413" y="305" textAnchor="middle" fontFamily={MONO} fontSize="11" fontWeight="700" fill="#059669">
           搬迁上限 ≤ 1024 槽!
         </text>
 
-        <rect x="538" y="186" width="214" height="172" rx="11" fill="#EEF2FF" stroke="#4F46E5" strokeWidth="2" />
-        <text x="554" y="212" fontFamily={MONO} fontSize="12.5" fontWeight="700" fill="#3730A3">
+        <rect x="538" y="172" width="214" height="164" rx="11" fill="#EEF2FF" stroke="#4F46E5" strokeWidth="2" />
+        <text x="554" y="198" fontFamily={MONO} fontSize="12.5" fontWeight="700" fill="#3730A3">
           Table B1 (前缀 11*)
         </text>
-        <text x="554" y="234" fontFamily={MONO} fontSize="11" fill="#4338CA">
+        <text x="554" y="218" fontFamily={MONO} fontSize="11" fill="#4338CA">
           localDepth: 1 → 2
         </text>
-        <text x="554" y="258" fontFamily={SANS} fontSize="11.5" fill="#334155">
+        <text x="554" y="242" fontFamily={SANS} fontSize="11.5" fill="#334155">
           接收原满表 B 中
         </text>
-        <text x="554" y="278" fontFamily={SANS} fontSize="11.5" fill="#334155">
+        <text x="554" y="261" fontFamily={SANS} fontSize="11.5" fill="#334155">
           次高位为 1 的 ~512 项
         </text>
-        <rect x="554" y="300" width="182" height="42" rx="7" fill="#FFFFFF" stroke="#C7D2FE" />
-        <text x="645" y="325" textAnchor="middle" fontFamily={MONO} fontSize="11" fontWeight="700" fill="#4F46E5">
+        <rect x="554" y="282" width="182" height="38" rx="7" fill="#FFFFFF" stroke="#C7D2FE" />
+        <text x="645" y="305" textAnchor="middle" fontFamily={MONO} fontSize="11" fontWeight="700" fill="#4F46E5">
           极小 Map(≤8) 直指单 Group
         </text>
 
-        {/* Arrows */}
-        <path d="M 224 154 L 302 126" fill="none" stroke="#94A3B8" strokeWidth="1.6" markerEnd="url(#m15-split-arrow-slate)" />
-        <path d="M 224 208 L 302 140" fill="none" stroke="#94A3B8" strokeWidth="1.6" markerEnd="url(#m15-split-arrow-slate)" />
-        <path d="M 224 262 L 302 252" fill="none" stroke="#059669" strokeWidth="2.2" markerEnd="url(#m15-split-arrow-emerald)" />
-        <path d="M 224 316 C 276 316, 276 374, 528 374 L 645 362" fill="none" stroke="#4F46E5" strokeWidth="2.2" markerEnd="url(#m15-split-arrow-indigo)" />
+        {/* Clean non-overlapping arrows */}
+        <path d="M 224 150 L 302 114" fill="none" stroke="#94A3B8" strokeWidth="1.6" markerEnd="url(#m15-split-arrow-slate)" />
+        <path d="M 224 204 L 302 128" fill="none" stroke="#94A3B8" strokeWidth="1.6" markerEnd="url(#m15-split-arrow-slate)" />
+        <path d="M 224 258 L 302 250" fill="none" stroke="#059669" strokeWidth="2.2" markerEnd="url(#m15-split-arrow-emerald)" />
+        <path d="M 224 312 L 268 312 L 268 364 L 645 364 L 645 340" fill="none" stroke="#4F46E5" strokeWidth="2.2" strokeLinejoin="round" markerEnd="url(#m15-split-arrow-indigo)" />
       </svg>
     );
   }
@@ -380,38 +380,40 @@ function ClassicHmapStage({ step }: { step: number }) {
           oldbuckets (2^B = 2 桶)
         </text>
         <rect
-          x="42"
+          x="38"
           y="242"
-          width="170"
+          width="184"
           height="50"
           rx="8"
           fill={evacuating ? '#F1F5F9' : '#FFF1F2'}
           stroke={evacuating ? '#94A3B8' : '#E11D48'}
           strokeDasharray={evacuating ? '5 3' : undefined}
         />
-        <text x="127" y="264" textAnchor="middle" fontFamily={MONO} fontSize="11.5" fontWeight="700" fill={evacuating ? '#64748B' : '#9F1239'}>
+        <text x="130" y="264" textAnchor="middle" fontFamily={MONO} fontSize="11" fontWeight="700" fill={evacuating ? '#64748B' : '#9F1239'}>
           Old Bucket 0 (nevacuate)
         </text>
-        <text x="127" y="282" textAnchor="middle" fontFamily={SANS} fontSize="10.5" fill={evacuating ? '#059669' : '#BE123C'}>
+        <text x="130" y="282" textAnchor="middle" fontFamily={SANS} fontSize="10.5" fill={evacuating ? '#059669' : '#BE123C'}>
           {evacuating ? '✓ 已分流至 X(0) / Y(2)' : '待搬迁 (原 B=1)'}
         </text>
 
-        <rect x="42" y="302" width="170" height="50" rx="8" fill="#FFF1F2" stroke="#E11D48" />
-        <text x="127" y="324" textAnchor="middle" fontFamily={MONO} fontSize="11.5" fontWeight="700" fill="#9F1239">
+        <rect x="38" y="302" width="184" height="50" rx="8" fill="#FFF1F2" stroke="#E11D48" />
+        <text x="130" y="324" textAnchor="middle" fontFamily={MONO} fontSize="11.5" fontWeight="700" fill="#9F1239">
           Old Bucket 1
         </text>
-        <text x="127" y="342" textAnchor="middle" fontFamily={SANS} fontSize="10.5" fill="#BE123C">
+        <text x="130" y="342" textAnchor="middle" fontFamily={SANS} fontSize="10.5" fill="#BE123C">
           留待下次写/删时顺手搬迁
         </text>
       </g>
 
-      {/* Evacuation arrows */}
+      {/* Evacuation arrows with clean pill labels */}
       {evacuating && (
         <g>
-          <path d="M 214 260 C 270 260, 270 250, 326 250" fill="none" stroke="#00ADD8" strokeWidth="2.2" markerEnd="url(#m15-cl-arrow-cyan)" />
-          <path d="M 214 274 C 270 274, 270 318, 326 318" fill="none" stroke="#4F46E5" strokeWidth="2.2" markerEnd="url(#m15-cl-arrow-indigo)" />
-          <text x="272" y="242" textAnchor="middle" fontFamily={MONO} fontSize="10" fontWeight="700" fill="#007D9C">bit=0→X</text>
-          <text x="272" y="305" textAnchor="middle" fontFamily={MONO} fontSize="10" fontWeight="700" fill="#4F46E5">bit=1→Y</text>
+          <path d="M 224 258 C 274 258, 274 256, 326 256" fill="none" stroke="#00ADD8" strokeWidth="2.2" markerEnd="url(#m15-cl-arrow-cyan)" />
+          <path d="M 224 274 C 274 274, 274 322, 326 322" fill="none" stroke="#4F46E5" strokeWidth="2.2" markerEnd="url(#m15-cl-arrow-indigo)" />
+          <rect x="245" y="236" width="60" height="17" rx="4" fill="#FFFFFF" stroke="#BAE6FD" />
+          <text x="275" y="248" textAnchor="middle" fontFamily={MONO} fontSize="9.8" fontWeight="700" fill="#007D9C">bit=0→X</text>
+          <rect x="245" y="328" width="60" height="17" rx="4" fill="#FFFFFF" stroke="#C7D2FE" />
+          <text x="275" y="340" textAnchor="middle" fontFamily={MONO} fontSize="9.8" fontWeight="700" fill="#4F46E5">bit=1→Y</text>
         </g>
       )}
 

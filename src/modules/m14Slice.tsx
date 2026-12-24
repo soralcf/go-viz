@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
 import { MONO, SANS, SvgDefs } from '../components/SvgHelpers';
 import type { ModuleDef } from '../types';
 
@@ -48,7 +49,8 @@ function SliceGrowSimulator() {
   return (
     <div>
       <div className="sandbox-title">
-        <span>🧪 交互实验室：Go 1.18+ growslice 容量与 Size Class 对齐模拟器</span>
+        <SlidersHorizontal size={15} color="#007D9C" />
+        <span>交互实验室：Go 1.18+ growslice 容量与 Size Class 对齐模拟器</span>
       </div>
       <div className="sandbox-row">
         <label className="sandbox-input-group">
@@ -185,13 +187,14 @@ function SharedAppendStage({ step }: { step: number }) {
         </text>
       </g>
 
-      {/* Backing Array (Original) */}
-      <text x="28" y="148" fontFamily={SANS} fontSize="12.5" fontWeight="700" fill="#334155">
-        原底层数组 [5]int（0xc0..00 ~ 0xc0..28）
+      {/* Backing Array (Original) — label shifted right of cyan pointer arrow at x=95 */}
+      <text x="116" y="146" fontFamily={SANS} fontSize="12" fontWeight="700" fill="#334155">
+        原底层数组 [5]int（0xc0..00 ~ 0xc0..28 · 十六进制步长 +8B）
       </text>
 
       {arr.map((val, idx) => {
         const x = 28 + idx * 146;
+        const hexOff = (idx * 8).toString(16).padStart(2, '0');
         const inSubView = showSub && idx >= 1 && idx <= (step === 2 ? 3 : 2);
         const inSafeView = showSafe && !safeGrown && idx >= 1 && idx <= 2;
         const overwritten = step === 2 && idx === 3;
@@ -225,7 +228,7 @@ function SharedAppendStage({ step }: { step: number }) {
               className="viz-anim"
             />
             <text x={x + 67} y="180" textAnchor="middle" fontFamily={MONO} fontSize="10.5" fill="#64748B">
-              arr[{idx}] · 0x..0{idx * 8}
+              arr[{idx}] · 0x..{hexOff}
             </text>
             <text
               x={x + 67}
@@ -285,11 +288,29 @@ function SharedAppendStage({ step }: { step: number }) {
         />
       )}
 
+      {/* Pointer from safe to newArr when grown */}
+      {safeGrown && (
+        <path
+          d="M 736 102 L 764 102 L 764 322 L 606 322"
+          fill="none"
+          stroke="#059669"
+          strokeWidth="2.2"
+          strokeDasharray="6 3"
+          markerEnd="url(#m14-sh-arrow-emerald)"
+        />
+      )}
+
       {/* New Backing Array when safeGrown */}
       <g opacity={safeGrown ? 1 : 0.16} className="viz-anim">
-        <text x="28" y="274" fontFamily={SANS} fontSize="12.5" fontWeight="700" fill="#047857">
+        {safeGrown && (
+          <>
+            <rect x="28" y="257" width="56" height="20" rx="5" fill="#059669" />
+            <text x="56" y="271" textAnchor="middle" fontFamily={SANS} fontSize="10.5" fontWeight="700" fill="#FFFFFF">已解耦</text>
+          </>
+        )}
+        <text x={safeGrown ? 92 : 28} y="272" fontFamily={SANS} fontSize="12" fontWeight="700" fill="#047857">
           {safeGrown
-            ? '✅ safe 触发 growslice 分配的新底层数组（0xc0..90 · cap=4），彻底与父数组隔离！'
+            ? 'safe 触发 growslice 分配独立新数组（0xc0..90 · cap=4），父切片 s[3] 仍为 40'
             : '（当 len == cap 时 append 会在此分配独立新底层数组）'}
         </text>
         {[20, 30, 88, 0].map((v, idx) => {
