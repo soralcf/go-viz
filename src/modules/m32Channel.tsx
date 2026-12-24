@@ -1,5 +1,129 @@
+import { useState } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
 import { MONO, SANS, SvgDefs } from '../components/SvgHelpers';
 import type { ModuleDef } from '../types';
+
+function ChannelLiveSandbox() {
+  const CAP = 4;
+  const [buf, setBuf] = useState<(string | null)[]>(['A', 'B', null, null]);
+  const [sendx, setSendx] = useState(2);
+  const [recvx, setRecvx] = useState(0);
+  const [qcount, setQcount] = useState(2);
+  const [closed, setClosed] = useState(false);
+  const [sendq, setSendq] = useState<string[]>([]);
+  const [seq, setSeq] = useState(3);
+  const [log, setLog] = useState('点击 Send / Recv / Close，实时操作 make(chan string, 4) 的环形队列与 sendq');
+
+  const nextChar = () => String.fromCharCode(65 + (seq % 26));
+
+  const doSend = () => {
+    const val = nextChar();
+    if (closed) {
+      setLog(`PANIC: send on closed channel! 向已关闭的 Channel 发送 "${val}" 直接触发 panic`);
+      return;
+    }
+    setSeq((n) => n + 1);
+    if (qcount < CAP) {
+      const nextBuf = [...buf];
+      nextBuf[sendx] = val;
+      setBuf(nextBuf);
+      setSendx((sendx + 1) % CAP);
+      setQcount(qcount + 1);
+      setLog(`ch <- "${val}"：写入 buf[${sendx}]，sendx → ${(sendx + 1) % CAP}，qcount = ${qcount + 1}`);
+    } else {
+      setSendq((q) => [...q, val]);
+      setLog(`缓冲已满 (qcount=4)！新协程携带 "${val}" 封装为 sudog 挂入 sendq 并 gopark 阻塞`);
+    }
+  };
+
+  const doRecv = () => {
+    if (qcount > 0) {
+      const val = buf[recvx];
+      const nextBuf = [...buf];
+      if (sendq.length > 0) {
+        const [headVal, ...rest] = sendq;
+        nextBuf[recvx] = headVal;
+        setBuf(nextBuf);
+        setSendq(rest);
+        const nr = (recvx + 1) % CAP;
+        setRecvx(nr);
+        setSendx(nr);
+        setLog(`<-ch 读走 "${val}" (ok=true)，并顺手将 sendq 队首 "${headVal}" 拷入 buf[${recvx}] 后 goready 唤醒，严守 FIFO!`);
+      } else {
+        nextBuf[recvx] = null;
+        setBuf(nextBuf);
+        setRecvx((recvx + 1) % CAP);
+        setQcount(qcount - 1);
+        setLog(`<-ch 读走 buf[${recvx}]="${val}" (ok=true)，recvx → ${(recvx + 1) % CAP}，qcount = ${qcount - 1}`);
+      }
+    } else if (closed) {
+      setLog('<-ch：缓冲区已读尽且 closed=1 → 立即返回零值 "" 与 ok=false（永不阻塞）');
+    } else {
+      setLog('<-ch：缓冲为空且未关闭 → 当前协程将封装 sudog 挂入 recvq 并 gopark 阻塞');
+    }
+  };
+
+  const doClose = () => {
+    if (closed) {
+      setLog('PANIC: close of closed channel! 重复 close 直接触发 panic');
+      return;
+    }
+    setClosed(true);
+    const woken = sendq.length;
+    setSendq([]);
+    setLog(
+      woken > 0
+        ? `close(ch)：置 closed=1，解锁后唤醒 sendq 中 ${woken} 个写协程（全部立即触发 panic!）`
+        : 'close(ch)：置 closed=1，后续读完残留数据后将持续返回零值 (ok=false)'
+    );
+  };
+
+  const doReset = () => {
+    setBuf(['A', 'B', null, null]);
+    setSendx(2);
+    setRecvx(0);
+    setQcount(2);
+    setClosed(false);
+    setSendq([]);
+    setSeq(3);
+    setLog('已重置为 make(chan string, 4) 初始态（含 A, B）');
+  };
+
+  return (
+    <div>
+      <div className="sandbox-title">
+        <SlidersHorizontal size={15} color="#007D9C" />
+        <span>交互实验室：hchan 环形缓冲 (cap=4) + sendq 实时操作台</span>
+      </div>
+      <div className="sandbox-row" style={{ marginBottom: 10 }}>
+        <div className="sandbox-btn-group">
+          <button type="button" className="mini-btn primary" onClick={doSend}>Send("{nextChar()}")</button>
+          <button type="button" className="mini-btn" onClick={doRecv}>Recv()</button>
+          <button type="button" className="mini-btn danger" onClick={doClose}>Close()</button>
+          <button type="button" className="mini-btn" onClick={doReset}>重置</button>
+        </div>
+        <span className="sandbox-pill">
+          qcount={qcount}/4 · sendx={sendx} · recvx={recvx} · closed={closed ? 1 : 0}
+        </span>
+        {sendq.length > 0 && (
+          <span className="sandbox-pill warn">sendq 挂起: [{sendq.join(', ')}]</span>
+        )}
+      </div>
+      <div className="chan-ring-strip">
+        {buf.map((v, i) => (
+          <div key={i} className={`chan-slot-cell ${v ? 'filled' : ''}`}>
+            <span className="chan-slot-idx">buf[{i}]</span>
+            <span className="chan-slot-val">{v ?? '_'}</span>
+            <span className="chan-slot-ptr">
+              {i === recvx && i === sendx ? 'R/S' : i === recvx ? 'recvx' : i === sendx ? 'sendx' : ''}
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="sandbox-log">{log}</div>
+    </div>
+  );
+}
 
 function HchanRingStage({ step }: { step: number }) {
   // step 0: hchan layout (buf ring [4], sendx=0, recvx=0, qcount=0, recvq, sendq, lock)
@@ -268,6 +392,7 @@ export const module32Channel: ModuleDef = {
         },
       ],
       renderStage: (step) => <HchanRingStage step={step} />,
+      renderInteractiveFooter: () => <ChannelLiveSandbox />,
     },
     {
       id: 'close-select',

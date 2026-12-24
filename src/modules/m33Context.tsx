@@ -33,9 +33,9 @@ function CancelTreeStage({ step }: { step: number }) {
 
       {/* Node A: cancelCtx */}
       <rect
-        x="212"
+        x="182"
         y="112"
-        width="356"
+        width="416"
         height="72"
         rx="11"
         fill={canceled ? '#FFF1F2' : '#EEF2FF'}

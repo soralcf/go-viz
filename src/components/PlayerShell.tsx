@@ -1,7 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Circle,
   Copy,
   ExternalLink,
   Pause,
@@ -18,6 +20,8 @@ interface PlayerShellProps {
   initialStep?: number;
   autoplay?: boolean;
   isCapture?: boolean;
+  isMastered?: boolean;
+  onToggleMastered?: () => void;
 }
 
 const GO_KEYWORDS = new Set([
@@ -87,6 +91,8 @@ export function PlayerShell({
   initialStep = 0,
   autoplay = false,
   isCapture = false,
+  isMastered = false,
+  onToggleMastered,
 }: PlayerShellProps) {
   const maxStep = preset.steps.length - 1;
   const clampedInitial = Math.max(0, Math.min(initialStep, maxStep));
@@ -94,6 +100,7 @@ export function PlayerShell({
   const [playing, setPlaying] = useState(autoplay && !isCapture);
   const [speed, setSpeed] = useState<number>(1);
   const [toast, setToast] = useState<string | null>(null);
+  const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
     setStep(Math.max(0, Math.min(initialStep, preset.steps.length - 1)));
@@ -161,6 +168,16 @@ export function PlayerShell({
           <p className="module-summary">{module.summary}</p>
         </div>
         <div className="header-actions">
+          {onToggleMastered && (
+            <button
+              type="button"
+              className={`action-btn mastered-btn ${isMastered ? 'done' : ''}`}
+              onClick={onToggleMastered}
+            >
+              {isMastered ? <CheckCircle2 size={14} /> : <Circle size={14} />}
+              {isMastered ? '已掌握' : '标记掌握'}
+            </button>
+          )}
           <button type="button" className="action-btn" onClick={copyShareUrl}>
             <Copy size={14} />
             复制场景链接
@@ -211,7 +228,23 @@ export function PlayerShell({
               )}
             </div>
 
-            <div className="svg-viewport">{preset.renderStage(step)}</div>
+            <div
+              className="svg-viewport"
+              onTouchStart={(e) => {
+                touchStartX.current = e.touches[0]?.clientX ?? null;
+              }}
+              onTouchEnd={(e) => {
+                if (touchStartX.current === null) return;
+                const dx = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
+                touchStartX.current = null;
+                if (Math.abs(dx) < 42) return;
+                setPlaying(false);
+                if (dx < 0) setStep((s) => Math.min(maxStep, s + 1));
+                else setStep((s) => Math.max(0, s - 1));
+              }}
+            >
+              {preset.renderStage(step)}
+            </div>
 
             <div className="narration-box">
               <div className="narration-desc">{currentFrame.description}</div>

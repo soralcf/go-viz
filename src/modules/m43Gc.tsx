@@ -1,5 +1,84 @@
+import { useState } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
 import { MONO, SANS, SvgDefs } from '../components/SvgHelpers';
 import type { ModuleDef } from '../types';
+
+function GogcMemlimitSandbox() {
+  const [liveMb, setLiveMb] = useState(400);
+  const [gogc, setGogc] = useState(100);
+  const [limitMb, setLimitMb] = useState(1024);
+
+  const gogcGoal = gogc === 0 ? Infinity : Math.round(liveMb * (1 + gogc / 100));
+  const softLimit = Math.round(limitMb * 0.9); // typical overhead margin
+  const finalGoal = Math.min(gogcGoal, softLimit);
+  const ratio = liveMb / Math.max(limitMb, 1);
+  const risk =
+    liveMb >= softLimit
+      ? '高危：存活堆逼近 GOMEMLIMIT，易触发 50% GC CPU 软熔断与颠簸！'
+      : finalGoal === softLimit
+        ? 'GOMEMLIMIT 生效接管：提前触发 GC 防容器 OOM'
+        : 'GOGC 主导：按活堆比例稳步触发，留有充裕安全余量';
+
+  return (
+    <div>
+      <div className="sandbox-title">
+        <SlidersHorizontal size={15} color="#007D9C" />
+        <span>交互实验室：GOGC + GOMEMLIMIT 双旋钮 GC 触发目标模拟器</span>
+      </div>
+      <div className="sandbox-row">
+        <label className="sandbox-input-group">
+          <span>活堆 Live(MB)</span>
+          <input
+            type="range"
+            min={100}
+            max={1200}
+            step={50}
+            value={liveMb}
+            onChange={(e) => setLiveMb(Number(e.target.value))}
+          />
+          <strong style={{ fontFamily: MONO }}>{liveMb}MB</strong>
+        </label>
+        <label className="sandbox-input-group">
+          <span>GOGC</span>
+          <select
+            className="sandbox-select"
+            value={gogc}
+            onChange={(e) => setGogc(Number(e.target.value))}
+          >
+            <option value={50}>50 (激进省内存)</option>
+            <option value={100}>100 (默认翻倍)</option>
+            <option value={200}>200 (降频省CPU)</option>
+            <option value={0}>off (纯靠 GOMEMLIMIT)</option>
+          </select>
+        </label>
+        <label className="sandbox-input-group">
+          <span>GOMEMLIMIT(MB)</span>
+          <input
+            type="number"
+            min={256}
+            max={4096}
+            step={128}
+            className="sandbox-input"
+            value={limitMb}
+            onChange={(e) => setLimitMb(Math.max(256, Number(e.target.value) || 1024))}
+          />
+        </label>
+        <div className="sandbox-result">
+          <span style={{ color: '#4F46E5' }}>
+            GOGC目标={gogc === 0 ? '∞' : `${gogcGoal}MB`}
+          </span>
+          <span>|</span>
+          <span style={{ color: '#059669', fontWeight: 700 }}>
+            实际下轮触发 ≈ {finalGoal}MB
+          </span>
+          <span style={{ color: ratio > 0.8 ? '#E11D48' : '#64748B', fontWeight: 600 }}>
+            ({risk})
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function TricolorWbStage({ step }: { step: number }) {
   // step 0: Tricolor basics (White=unvisited, Gray=in queue, Black=scanned) + 4 GC phases
@@ -316,6 +395,7 @@ export const module43Gc: ModuleDef = {
         },
       ],
       renderStage: (step) => <TricolorWbStage step={step} />,
+      renderInteractiveFooter: () => <GogcMemlimitSandbox />,
     },
     {
       id: 'greentea-gc',

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, Search } from 'lucide-react';
+import { CommandPalette } from './components/CommandPalette';
 import { PlayerShell } from './components/PlayerShell';
 import {
   CHAPTERS,
@@ -7,6 +9,8 @@ import {
   MODULES,
   TOTAL_PRESETS,
 } from './registry';
+
+const STORAGE_KEY = 'go-viz-mastered-v1';
 
 interface RouteState {
   moduleId: string;
@@ -45,14 +49,39 @@ function buildHash(moduleId: string, presetId: string, embed: boolean): string {
   return `#/${moduleId}?${params.toString()}`;
 }
 
+function loadMastered(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? new Set(arr.filter((x) => typeof x === 'string')) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
 export function App() {
   const [route, setRoute] = useState<RouteState>(parseRoute);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [mastered, setMastered] = useState<Set<string>>(loadMastered);
 
   useEffect(() => {
     const onHashChange = () => setRoute(parseRoute());
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  useEffect(() => {
+    if (route.capture) return;
+    const onGlobalKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKey);
+    return () => window.removeEventListener('keydown', onGlobalKey);
+  }, [route.capture]);
 
   const activeModule = useMemo(
     () => findModule(route.moduleId),
@@ -70,6 +99,22 @@ export function App() {
       activeModule.presets[0]
     );
   }, [activeModule, route.presetId]);
+
+  const currentKey = `${activeModule.id}__${activePreset.id}`;
+
+  const toggleMastered = () => {
+    setMastered((prev) => {
+      const next = new Set(prev);
+      if (next.has(currentKey)) next.delete(currentKey);
+      else next.add(currentKey);
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...next]));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  };
 
   const navigate = (moduleId: string, presetId?: string) => {
     const targetMod = findModule(moduleId);
@@ -94,7 +139,7 @@ export function App() {
             <div>
               <div className="brand-title">Go 底层原理交互动画实验室</div>
               <div className="brand-sub">
-                soralcf/go-viz · 全 6 阶段 {MODULES.length} 篇专题 · {TOTAL_PRESETS} 个交互场景
+                soralcf/go-viz · {MODULES.length} 专题 · {TOTAL_PRESETS} 场景
               </div>
             </div>
           </div>
@@ -111,6 +156,22 @@ export function App() {
               </button>
             ))}
           </nav>
+
+          <div className="topbar-tools">
+            <span className="mastery-pill" title="已标记掌握的交互场景进度">
+              <CheckCircle2 size={13} color="#059669" />
+              <span>{mastered.size}/{TOTAL_PRESETS}</span>
+            </span>
+            <button
+              type="button"
+              className="search-trigger"
+              onClick={() => setCmdOpen(true)}
+            >
+              <Search size={13} />
+              <span>搜索</span>
+              <kbd>⌘K</kbd>
+            </button>
+          </div>
         </div>
 
         <div className="subbar">
@@ -141,15 +202,24 @@ export function App() {
           initialStep={route.step}
           autoplay={route.autoplay}
           isCapture={route.capture}
+          isMastered={mastered.has(currentKey)}
+          onToggleMastered={toggleMastered}
         />
       </main>
 
       {!route.embed && !route.capture && (
         <footer className="site-footer">
-          <span>快捷键：← 上一步 · → 下一步 · Space 播放/暂停</span>
-          <span>支持 ?embed=1 极简嵌入模式与 ?preset=... 直达任意专题场景</span>
+          <span>快捷键：⌘K 全局搜索 · ← 上一步 · → 下一步 · Space 播放/暂停（手机端支持左右滑动）</span>
+          <span>内置 5 个实时交互实验台：Slice 扩容 / Swiss Table / Channel / 内存路由 / GC 调优</span>
         </footer>
       )}
+
+      <CommandPalette
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        onSelect={(modId, presetId) => navigate(modId, presetId)}
+        mastered={mastered}
+      />
     </div>
   );
 }

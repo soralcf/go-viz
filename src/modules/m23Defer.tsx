@@ -107,8 +107,8 @@ function ReturnThreeStepsStage({ step }: { step: number }) {
       <text x="432" y="242" fontFamily={SANS} fontSize="11.5" fill="#475569">
         {s2 ? '闭包直接操作返回值槽 r（1 → 2），生效于 RET 之前！' : '经典用途：在 defer 中统一包装 error 或 recover 赋值 err'}
       </text>
-      <text x="432" y="260" fontFamily={MONO} fontSize="10.5" fill="#059669">
-        defer func() {`{ if err != nil { err = fmt.Errorf(...) } }`}()
+      <text x="432" y="260" fontFamily={MONO} fontSize="10" fill="#059669">
+        defer func() {`{ if err != nil { err = wrap(err) } }`}()
       </text>
 
       <rect x="418" y="286" width="324" height="68" rx="9" fill={s3 ? '#D1FAE5' : '#FFFFFF'} stroke={s3 ? '#059669' : '#E2E8F0'} strokeWidth={s3 ? 2 : 1.2} />

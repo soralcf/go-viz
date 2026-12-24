@@ -1,5 +1,169 @@
+import { useState } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
 import { MONO, SANS, SvgDefs } from '../components/SvgHelpers';
 import type { ModuleDef } from '../types';
+
+interface SwissSlot {
+  ctrl: number; // 0x80=empty, 0xFE=deleted, 0x00..0x7F=H2
+  key: string | null;
+}
+
+function quickH2(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) & 0x7f;
+}
+
+const INIT_SWISS_SLOTS: SwissSlot[] = [
+  { ctrl: quickH2('go'), key: 'go' },
+  { ctrl: quickH2('rpc'), key: 'rpc' },
+  { ctrl: 0x80, key: null },
+  { ctrl: quickH2('net'), key: 'net' },
+  { ctrl: 0x80, key: null },
+  { ctrl: 0x80, key: null },
+  { ctrl: 0x80, key: null },
+  { ctrl: 0x80, key: null },
+];
+
+function SwissTableSandbox() {
+  const [slots, setSlots] = useState<SwissSlot[]>(INIT_SWISS_SLOTS);
+  const [keyInput, setKeyInput] = useState('gin');
+  const [matchedIdxs, setMatchedIdxs] = useState<number[]>([]);
+  const [log, setLog] = useState('输入任意 Key 点击 Put / Get / Delete，观察 64 位 ctrl 字与墓碑行为');
+
+  const h2 = quickH2(keyInput.trim() || 'k');
+  const h2Hex = `0x${h2.toString(16).toUpperCase().padStart(2, '0')}`;
+  const emptyCount = slots.filter((s) => s.ctrl === 0x80).length;
+  const growthLeft = Math.max(0, emptyCount - 1); // reserve at least 1/8 ctrlEmpty sentinel
+
+  const doPut = () => {
+    const k = keyInput.trim();
+    if (!k) return;
+    const existIdx = slots.findIndex((s) => s.key === k);
+    if (existIdx >= 0) {
+      setMatchedIdxs([existIdx]);
+      setLog(`Put("${k}")：H2=${h2Hex} 命中槽 [${existIdx}]，原地覆盖更新`);
+      return;
+    }
+    const targetIdx = slots.findIndex((s) => s.ctrl === 0x80 || s.ctrl === 0xfe);
+    if (targetIdx < 0 || (slots[targetIdx].ctrl === 0x80 && growthLeft === 0)) {
+      setMatchedIdxs([]);
+      setLog(`growthLeft == 0（须留 ≥1 个 0x80 空哨兵）→ 触发原地清扫墓碑或局部表分裂!`);
+      return;
+    }
+    const next = slots.map((s, i) => (i === targetIdx ? { ctrl: h2, key: k } : s));
+    setSlots(next);
+    setMatchedIdxs([targetIdx]);
+    setLog(`Put("${k}")：写入槽 [${targetIdx}]，ctrl[${targetIdx}] = ${h2Hex}`);
+  };
+
+  const doGet = () => {
+    const k = keyInput.trim();
+    if (!k) return;
+    const h2Matches: number[] = [];
+    let hit = -1;
+    for (let i = 0; i < slots.length; i++) {
+      if (slots[i].ctrl === h2) {
+        h2Matches.push(i);
+        if (slots[i].key === k) hit = i;
+      }
+    }
+    setMatchedIdxs(h2Matches);
+    if (hit >= 0) {
+      setLog(`Get("${k}")：SWAR 8 路并行筛出 H2=${h2Hex} 候选 [${h2Matches.join(',')}] → Key.Equal 命中槽 [${hit}]!`);
+    } else {
+      setLog(`Get("${k}")：H2=${h2Hex} 未命中（遇 0x80 ctrlEmpty 立即终止，无需全表扫）`);
+    }
+  };
+
+  const doDelete = () => {
+    const k = keyInput.trim();
+    if (!k) return;
+    const idx = slots.findIndex((s) => s.key === k);
+    if (idx < 0) {
+      setMatchedIdxs([]);
+      setLog(`Delete("${k}")：Key 不存在`);
+      return;
+    }
+    // If group still has ctrlEmpty, can clear directly to 0x80; otherwise MUST leave 0xFE tombstone!
+    const hasEmpty = slots.some((s) => s.ctrl === 0x80);
+    const newCtrl = hasEmpty ? 0x80 : 0xfe;
+    const next = slots.map((s, i) => (i === idx ? { ctrl: newCtrl, key: null } : s));
+    setSlots(next);
+    setMatchedIdxs([idx]);
+    setLog(
+      hasEmpty
+        ? `Delete("${k}")：组内仍有空槽，直接将 ctrl[${idx}] 置 0x80 (ctrlEmpty)`
+        : `Delete("${k}")：组内无空槽！必须写 0xFE (ctrlDeleted 墓碑) 防止截断探测链!`
+    );
+  };
+
+  return (
+    <div>
+      <div className="sandbox-title">
+        <SlidersHorizontal size={15} color="#007D9C" />
+        <span>交互实验室：Go 1.24+ Swiss Table 单 Group 8 槽位实时探测模拟器</span>
+      </div>
+      <div className="sandbox-row" style={{ marginBottom: 10 }}>
+        <label className="sandbox-input-group">
+          <span>Key =</span>
+          <input
+            type="text"
+            className="sandbox-input"
+            style={{ width: 92 }}
+            value={keyInput}
+            onChange={(e) => setKeyInput(e.target.value)}
+            maxLength={10}
+          />
+          <span style={{ fontFamily: MONO, fontSize: 11.5, color: '#4F46E5' }}>
+            H2={h2Hex}
+          </span>
+        </label>
+        <div className="sandbox-btn-group">
+          <button type="button" className="mini-btn primary" onClick={doPut}>Put</button>
+          <button type="button" className="mini-btn" onClick={doGet}>Get (SWAR)</button>
+          <button type="button" className="mini-btn danger" onClick={doDelete}>Delete</button>
+          <button
+            type="button"
+            className="mini-btn"
+            onClick={() => {
+              setSlots(INIT_SWISS_SLOTS);
+              setMatchedIdxs([]);
+              setLog('已重置为初始 Group 状态');
+            }}
+          >
+            重置
+          </button>
+        </div>
+        <span className="sandbox-pill">growthLeft = {growthLeft}</span>
+      </div>
+      <div className="swiss-slot-strip">
+        {slots.map((s, i) => {
+          const isMatch = matchedIdxs.includes(i);
+          const ctrlStr = `0x${s.ctrl.toString(16).toUpperCase().padStart(2, '0')}`;
+          const cls =
+            s.ctrl === 0x80
+              ? 'slot-empty'
+              : s.ctrl === 0xfe
+                ? 'slot-tomb'
+                : isMatch
+                  ? 'slot-hit'
+                  : 'slot-used';
+          return (
+            <div key={i} className={`swiss-slot-cell ${cls}`}>
+              <div className="swiss-slot-ctrl">[{i}] {ctrlStr}</div>
+              <div className="swiss-slot-key">{s.key ? `"${s.key}"` : s.ctrl === 0xfe ? '墓碑' : '空'}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="sandbox-log">{log}</div>
+    </div>
+  );
+}
 
 function SwissTablesStage({ step }: { step: number }) {
   // Go 1.24+ internal/runtime/maps Swiss Tables + Extendible Hashing
@@ -526,6 +690,7 @@ export const module15Map: ModuleDef = {
         },
       ],
       renderStage: (step) => <SwissTablesStage step={step} />,
+      renderInteractiveFooter: () => <SwissTableSandbox />,
     },
     {
       id: 'classic-hmap',
