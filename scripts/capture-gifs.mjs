@@ -15,8 +15,9 @@ const CHROME_BIN =
   process.env.CHROME_BIN ||
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
-// Chapter 1 presets and their step counts
+// Full 6-chapter Go visualization manifest (23 modules, 35 presets)
 const TARGETS = [
+  // Chapter 1
   { moduleId: '1.1-basics', presetId: 'range-closure', steps: 5 },
   { moduleId: '1.1-basics', presetId: 'value-passing', steps: 4 },
   { moduleId: '1.2-init-escape', presetId: 'pkg-init', steps: 5 },
@@ -28,6 +29,37 @@ const TARGETS = [
   { moduleId: '1.4-slice', presetId: 'nil-vs-empty', steps: 2 },
   { moduleId: '1.5-map', presetId: 'swiss-tables', steps: 4 },
   { moduleId: '1.5-map', presetId: 'classic-hmap', steps: 3 },
+  // Chapter 2
+  { moduleId: '2.1-interface', presetId: 'eface-iface', steps: 4 },
+  { moduleId: '2.1-interface', presetId: 'typed-nil', steps: 4 },
+  { moduleId: '2.2-reflect', presetId: 'three-laws', steps: 4 },
+  { moduleId: '2.3-defer', presetId: 'return-three-steps', steps: 4 },
+  { moduleId: '2.3-defer', presetId: 'three-generations', steps: 4 },
+  // Chapter 3
+  { moduleId: '3.1-concurrency', presetId: 'worker-pool', steps: 4 },
+  { moduleId: '3.2-channel', presetId: 'hchan-ring', steps: 4 },
+  { moduleId: '3.2-channel', presetId: 'close-select', steps: 2 },
+  { moduleId: '3.3-context', presetId: 'cancel-tree', steps: 4 },
+  { moduleId: '3.4-sync', presetId: 'mutex-modes', steps: 4 },
+  { moduleId: '3.4-sync', presetId: 'rwmutex-pool', steps: 2 },
+  { moduleId: '3.5-sync-map', presetId: 'hashtrie-124', steps: 3 },
+  { moduleId: '3.5-sync-map', presetId: 'dual-map-states', steps: 2 },
+  // Chapter 4
+  { moduleId: '4.1-gmp', presetId: 'gmp-schedule', steps: 4 },
+  { moduleId: '4.1-gmp', presetId: 'blocking-preempt', steps: 2 },
+  { moduleId: '4.2-memory', presetId: 'tcmalloc-tiers', steps: 3 },
+  { moduleId: '4.3-gc', presetId: 'tricolor-wb', steps: 4 },
+  { moduleId: '4.3-gc', presetId: 'greentea-gc', steps: 2 },
+  // Chapter 5
+  { moduleId: '5.1-style-guide', presetId: 'error-panic-flow', steps: 2 },
+  { moduleId: '5.2-testing', presetId: 'synctest-mock', steps: 2 },
+  { moduleId: '5.3-design-patterns', presetId: 'options-once', steps: 2 },
+  { moduleId: '5.4-web-storage', presetId: 'gin-onion', steps: 3 },
+  { moduleId: '5.4-web-storage', presetId: 'radix-tree', steps: 2 },
+  { moduleId: '5.5-microservices', presetId: 'sre-breaker', steps: 3 },
+  // Chapter 6
+  { moduleId: '6.1-quiz-review', presetId: 'token-ring', steps: 4 },
+  { moduleId: '6.2-interview-qa', presetId: 'qa-roadmap', steps: 2 },
 ];
 
 const MIME = {
@@ -99,9 +131,7 @@ async function launchChromeCdp(userDataDir) {
     });
   });
 
-  // Get first page target
-  const portMatch = wsUrl.match(/:(\d+)\//);
-  const cdpPort = portMatch[1];
+  const cdpPort = wsUrl.match(/:(\d+)\//)[1];
   const targetsRes = await fetch(`http://127.0.0.1:${cdpPort}/json/list`);
   const targets = await targetsRes.json();
   const pageTarget = targets.find((t) => t.type === 'page') || targets[0];
@@ -177,74 +207,69 @@ async function main() {
   if (!fs.existsSync(DIST_DIR)) {
     throw new Error('dist/ not found. Run `npm run build` first.');
   }
+  const onlyMissing = process.argv.includes('--only-missing');
+  const filterPrefix = process.argv.find((a) => a.startsWith('--prefix='))?.split('=')[1];
+
   fs.rmSync(TMP_DIR, { recursive: true, force: true });
   fs.mkdirSync(TMP_DIR, { recursive: true });
   fs.mkdirSync(OUT_DIR, { recursive: true });
+
+  const workList = TARGETS.filter((t) => {
+    if (filterPrefix && !t.moduleId.startsWith(filterPrefix)) return false;
+    const outGif = path.join(OUT_DIR, `${t.moduleId}__${t.presetId}.gif`);
+    if (onlyMissing && fs.existsSync(outGif)) return false;
+    return true;
+  });
+
+  if (workList.length === 0) {
+    console.log('All GIFs up to date.');
+    return;
+  }
 
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'go-viz-chrome-'));
   const { server, port } = await startStaticServer();
   const cdp = await launchChromeCdp(userDataDir);
 
   try {
-    // Load base app once
     await cdp.send('Page.navigate', {
       url: `http://127.0.0.1:${port}/go-viz/#/1.1-basics?preset=range-closure&capture=1&step=0`,
     });
-    await sleep(600);
+    await sleep(500);
 
-    for (const t of TARGETS) {
+    for (const t of workList) {
       const key = `${t.moduleId}__${t.presetId}`;
       const subDir = path.join(TMP_DIR, key);
       fs.mkdirSync(subDir, { recursive: true });
 
-      // Measure consistent height across steps for clean GIF framing
-      let maxH = 560;
-      const frames = [];
-
+      const CLIP_H = 634;
       for (let s = 0; s < t.steps; s++) {
         const hash = `#/${t.moduleId}?preset=${t.presetId}&capture=1&step=${s}`;
         await cdp.send('Runtime.evaluate', {
           expression: `window.location.hash = ${JSON.stringify(hash)};`,
         });
-        await sleep(160);
-
-        const dimRes = await cdp.send('Runtime.evaluate', {
-          expression: `(() => {
-            const el = document.querySelector('.stage-pane');
-            const r = el ? el.getBoundingClientRect() : { width: 900, height: 580 };
-            return JSON.stringify({ w: Math.ceil(r.width), h: Math.ceil(r.height) });
-          })()`,
-          returnByValue: true,
-        });
-        const dim = JSON.parse(dimRes.result.value);
-        maxH = Math.max(maxH, Math.min(dim.h + 4, 660));
-        frames.push({ s, hash });
-      }
-
-      // Re-capture each step with unified clip height
-      for (const f of frames) {
-        await cdp.send('Runtime.evaluate', {
-          expression: `window.location.hash = ${JSON.stringify(f.hash)};`,
-        });
-        await sleep(140);
+        await sleep(130);
         const shot = await cdp.send('Page.captureScreenshot', {
           format: 'png',
-          clip: { x: 0, y: 0, width: 900, height: maxH, scale: 1 },
+          clip: { x: 0, y: 0, width: 900, height: CLIP_H, scale: 1 },
         });
-        const pngPath = path.join(subDir, `frame_${String(f.s).padStart(2, '0')}.png`);
+        const pngPath = path.join(subDir, `frame_${String(s).padStart(2, '0')}.png`);
         fs.writeFileSync(pngPath, Buffer.from(shot.data, 'base64'));
       }
 
       const outGif = path.join(OUT_DIR, `${key}.gif`);
       buildGif(path.join(subDir, 'frame_%02d.png'), outGif);
       const kb = (fs.statSync(outGif).size / 1024).toFixed(1);
-      console.log(`✓ ${path.relative(ROOT, outGif)} (${kb} KB, ${t.steps} steps, 900x${maxH})`);
+      console.log(`✓ ${path.relative(ROOT, outGif)} (${kb} KB, ${t.steps} steps, 900x${CLIP_H})`);
     }
   } finally {
     await cdp.close();
     server.close();
     fs.rmSync(TMP_DIR, { recursive: true, force: true });
-    fs.rmSync(userDataDir, { recursive: true, force: true });
+    try {
+      fs.rmSync(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {
+      // ignore macOS Chrome delayed profile flush
+    }
   }
 }
 

@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PlayerShell } from './components/PlayerShell';
-import { findModule, MODULES } from './registry';
+import {
+  CHAPTERS,
+  findChapterByModuleId,
+  findModule,
+  MODULES,
+  TOTAL_PRESETS,
+} from './registry';
 
 interface RouteState {
   moduleId: string;
@@ -53,6 +59,11 @@ export function App() {
     [route.moduleId]
   );
 
+  const activeChapter = useMemo(
+    () => findChapterByModuleId(activeModule.id),
+    [activeModule.id]
+  );
+
   const activePreset = useMemo(() => {
     return (
       activeModule.presets.find((p) => p.id === route.presetId) ??
@@ -83,24 +94,42 @@ export function App() {
             <div>
               <div className="brand-title">Go 底层原理交互动画实验室</div>
               <div className="brand-sub">
-                soralcf/go-viz · 第一章：基础语法与核心容器（1.1 ~ 1.5）
+                soralcf/go-viz · 全 6 阶段 {MODULES.length} 篇专题 · {TOTAL_PRESETS} 个交互场景
               </div>
             </div>
           </div>
 
-          <nav className="module-nav" aria-label="专题导航">
-            {MODULES.map((m) => (
+          <nav className="chapter-nav" aria-label="章节切换">
+            {CHAPTERS.map((ch) => (
               <button
-                key={m.id}
+                key={ch.id}
                 type="button"
-                className={`module-pill ${m.id === activeModule.id ? 'active' : ''}`}
-                onClick={() => navigate(m.id)}
+                className={`chapter-tab ${ch.id === activeChapter.id ? 'active' : ''}`}
+                onClick={() => navigate(ch.modules[0].id)}
               >
-                <span className="module-pill-code">{m.code}</span>
-                <span>{m.shortTitle}</span>
+                {ch.shortLabel}
               </button>
             ))}
           </nav>
+        </div>
+
+        <div className="subbar">
+          <div className="subbar-inner">
+            <span className="subbar-label">{activeChapter.title}</span>
+            <nav className="module-nav" aria-label="专题导航">
+              {activeChapter.modules.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`module-pill ${m.id === activeModule.id ? 'active' : ''}`}
+                  onClick={() => navigate(m.id)}
+                >
+                  <span className="module-pill-code">{m.code}</span>
+                  <span>{m.shortTitle}</span>
+                </button>
+              ))}
+            </nav>
+          </div>
         </div>
       </header>
 
@@ -118,7 +147,7 @@ export function App() {
       {!route.embed && !route.capture && (
         <footer className="site-footer">
           <span>快捷键：← 上一步 · → 下一步 · Space 播放/暂停</span>
-          <span>支持 ?embed=1 极简嵌入模式与 ?preset=... 直达场景</span>
+          <span>支持 ?embed=1 极简嵌入模式与 ?preset=... 直达任意专题场景</span>
         </footer>
       )}
     </div>
